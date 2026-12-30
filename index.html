@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>修仙增量</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#134e4a 0%,#0b2e2a 45%,#04150f 100%);transition:background .6s}
+body.z1{background:radial-gradient(1200px 600px at 50% -10%,#6b5518 0%,#33270c 45%,#171106 100%)}
+body.z2{background:radial-gradient(1200px 600px at 50% -10%,#14532d 0%,#0b2e1a 45%,#05170d 100%)}
+body.z3{background:radial-gradient(1200px 600px at 50% -10%,#1e3a5f 0%,#10233c 45%,#060f1c 100%)}
+body.z4{background:radial-gradient(1200px 600px at 50% -10%,#7c2d12 0%,#431407 45%,#1c0703 100%)}
+header{padding:14px 16px 6px;text-align:center}
+h1{margin:0;font-size:24px;letter-spacing:2px;text-shadow:0 2px 12px rgba(255,190,60,.45)}
+#gold{font-size:34px;font-weight:800;color:#7ef0c9;margin:6px 0 0;text-shadow:0 0 18px rgba(255,200,60,.5)}
+#rate{color:#c9e8dd;font-size:14px;margin-top:2px}
+#zones{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px 10px 2px}
+.zone{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;backdrop-filter:blur(6px)}
+.zone.on{background:linear-gradient(135deg,#2dd4bf,#0d9488);color:#04211c;font-weight:700;border-color:transparent}
+.zone:disabled{opacity:.4}
+#stage{position:relative;height:250px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#ore{width:180px;height:180px;border-radius:38% 62% 55% 45%/48% 42% 58% 52%;border:none;cursor:pointer;position:relative;
+background:radial-gradient(circle at 35% 30%,#ecfdf5,#6ee7b7 35%,#0d9488 70%,#134e4a);
+box-shadow:0 18px 50px rgba(0,0,0,.6),inset 0 -18px 30px rgba(0,0,0,.35),inset 0 14px 24px rgba(255,255,255,.35),0 0 60px rgba(255,190,60,.35);
+font-size:74px;transition:transform .06s}
+#ore:active{transform:scale(.93) rotate(-2deg)}
+.float{position:absolute;font-weight:800;color:#a7f3d0;text-shadow:0 2px 8px rgba(0,0,0,.7);pointer-events:none;animation:up 1s ease-out forwards;font-size:20px}
+.float.crit{color:#ff9d5c;font-size:28px}
+@keyframes up{to{transform:translateY(-110px);opacity:0}}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#7ef0c9;pointer-events:none;animation:sp .7s ease-out forwards}
+@keyframes sp{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+#tabs{display:flex;gap:6px;padding:4px 12px}
+.tab{flex:1;padding:10px 0;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-size:15px}
+.tab.on{background:rgba(255,215,94,.9);color:#04211c;font-weight:700}
+#bulk{display:flex;gap:6px;padding:8px 12px 0;align-items:center;font-size:13px;color:#c9e8dd}
+.bulk{padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff}
+.bulk.on{background:#2dd4bf;color:#04211c;font-weight:700}
+#list{padding:10px 12px 90px;display:flex;flex-direction:column;gap:8px;max-width:640px;margin:0 auto}
+.card{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px;backdrop-filter:blur(8px)}
+.card .ic{font-size:32px;width:48px;text-align:center}
+.card .mid{flex:1;min-width:0}
+.card .nm{font-weight:700}
+.card .ds{font-size:12px;color:#a9cfc0;margin-top:2px}
+.buy{border:none;border-radius:12px;padding:10px 14px;background:linear-gradient(135deg,#2dd4bf,#0d9488);color:#04211c;font-weight:800;font-size:14px;min-width:96px}
+.buy:disabled{filter:grayscale(1);opacity:.45}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:rgba(20,14,6,.92);border:1px solid #2dd4bf;color:#a7f3d0;padding:12px 18px;border-radius:14px;transition:transform .3s;z-index:9;max-width:90vw;text-align:center}
+#toast.show{transform:translateX(-50%)}
+#eventBtn{position:fixed;right:14px;top:120px;z-index:8;border:none;border-radius:999px;padding:12px 16px;background:linear-gradient(135deg,#ffdf6b,#ff8a3d);color:#3a1c00;font-weight:800;box-shadow:0 0 24px rgba(255,170,40,.8);display:none;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+small.note{color:#8fb8a8}
+</style>
+</head>
+<body>
+<header>
+<h1>☯️ 修仙增量</h1>
+<div id="gold">0</div>
+<div id="rate">每秒 +0 · 每次凝聚 +1</div>
+</header>
+<div id="zones"></div>
+<div id="stage"><button id="ore">☯️</button></div>
+<div id="tabs">
+<button class="tab on" data-t="gen">洞府建筑</button>
+<button class="tab" data-t="up">升级</button>
+<button class="tab" data-t="ach">成就</button>
+<button class="tab" data-t="pre">转生</button>
+</div>
+<div id="bulk">批量购买：
+<button class="bulk on" data-b="1">×1</button>
+<button class="bulk" data-b="10">×10</button>
+<button class="bulk" data-b="100">×100</button>
+</div>
+<div id="list"></div>
+<button id="eventBtn">✨ 天降灵雨！点我 ×3</button>
+<div id="toast"></div>
+<script>
+const ZONES=[
+{name:"凡人小院",icon:"🏡",need:0},
+{name:"青云宗门",icon:"⛰️",need:1e5},
+{name:"灵脉洞府",icon:"🔮",need:1e7},
+{name:"九天仙宫",icon:"🏯",need:1e9},
+{name:"混沌星海",icon:"🌌",need:1e12}];
+const GENS=[
+["聚灵草","🌿",15,0.3],["灵泉井","⛲",100,1.5],["炼丹炉","⚗️",1100,8],
+["聚灵阵","🔯",12000,47],["灵兽园","🦊",130000,260],["藏经阁","📜",1.4e6,1400],
+["宗门大殿","🏛️",2e7,7800],["飞剑阁","🗡️",3.3e8,44000],["仙宫别院","🏯",5.1e9,260000],
+["瑶池仙境","🪷",7.5e10,1.6e6],["星辰大阵","✨",1e12,1e7],["混沌道场","☯️",1.4e13,6.5e7]];
+const UPS=[
+["吐纳心法","凝聚灵气 ×2",500,"click",2],["太极拳经","凝聚灵气 ×2",50000,"click",2],
+["九转玄功","凝聚灵气 ×3",5e6,"click",3],["灵根觉醒","全部产出 ×2",2000,"all",2],
+["筑基丹","全部产出 ×2",200000,"all",2],["金丹大道","全部产出 ×2",2e7,"all",2],
+["元婴出窍","全部产出 ×3",3e9,"all",3],["天眼通","暴击率 +5%",100000,"crit",0.05],
+["气运加身","暴击率 +5%",1e8,"crit",0.05],["破境之力","暴击倍率 ×2",5e7,"critmul",2],
+["闭关结界","离线收益 50%→80%",1e6,"offline",0.8]];
+const ACHS=[[100,"初入仙途"],[1e4,"练气圆满"],[1e6,"筑基成功"],[1e8,"金丹真人"],[1e10,"元婴老祖"],[1e12,"化神大能"],[1e14,"道祖临世"]];
+let S;
+function def(){return{gold:0,total:0,clicks:0,gens:Gens0(),ups:{},zone:0,stars:0,prestiges:0,last:Date.now(),ach:{}}}
+function Gens0(){return GENS.map(()=>0)}
+try{S=JSON.parse(localStorage.getItem("xiuxian-save-v1"))||def()}catch(e){S=def()}
+if(!S.gens||S.gens.length!==GENS.length)S.gens=Gens0();
+let tab="gen",bulk=1,eventUntil=0;
+const $=id=>document.getElementById(id);
+function fmt(n){if(n<1000)return Math.floor(n).toString();
+const u=["","万","亿","兆","京","垓"];let i=0;while(n>=10000&&i<u.length-1){n/=10000;i++}
+return (n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2))+u[i]}
+function mult(){let m=1+S.stars*0.05;UPS.forEach((u,i)=>{if(S.ups[i]&&u[3]==="all")m*=u[4]});return m*(1+S.zone*0.25)}
+function clickVal(){let v=1;UPS.forEach((u,i)=>{if(S.ups[i]&&u[3]==="click")v*=u[4]});return v*mult()}
+function rate(){let r=0;GENS.forEach((g,i)=>r+=g[3]*S.gens[i]);return r*mult()*(Date.now()<eventUntil?3:1)}
+function critRate(){let c=0.06;UPS.forEach((u,i)=>{if(S.ups[i]&&u[3]==="crit")c+=u[4]});return c}
+function critMul(){let m=8;UPS.forEach((u,i)=>{if(S.ups[i]&&u[3]==="critmul")m*=u[4]});return m}
+function genCost(i,n){let base=GENS[i][2]*Math.pow(1.15,S.gens[i]);return base*(Math.pow(1.15,n)-1)/0.15}
+function save(){S.last=Date.now();localStorage.setItem("xiuxian-save-v1",JSON.stringify(S))}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),3200)}
+// offline
+(function(){let off=(Date.now()-(S.last||Date.now()))/1000;if(off>120&&rate()>0){
+let pct=0.5;UPS.forEach((u,i)=>{if(S.ups[i]&&u[3]==="offline")pct=u[4]});
+let gain=rate()/ (Date.now()<eventUntil?3:1) *Math.min(off,8*3600)*pct;
+if(gain>0){S.gold+=gain;S.total+=gain;setTimeout(()=>toast("离线收益 +"+fmt(gain)+" 灵气"),600)}}})();
+function renderZones(){$("zones").innerHTML=ZONES.map((z,i)=>{
+let ok=S.total>=z.need;return `<button class="zone ${S.zone===i?'on':''}" data-z="${i}" ${ok?'':'disabled'}>${z.icon} ${z.name}${ok?'':'（需累计'+fmt(z.need)+'）'}</button>`}).join("");
+document.querySelectorAll(".zone").forEach(b=>b.onclick=()=>{S.zone=+b.dataset.z;document.body.className="z"+S.zone;$("ore").textContent=ZONES[S.zone].icon;render()})}
+function render(){
+$("gold").textContent="✨ "+fmt(S.gold);
+$("rate").textContent=`每秒 +${fmt(rate())} · 每次凝聚 +${fmt(clickVal())} · 仙缘 ${S.stars}（+${S.stars*5}%）${Date.now()<eventUntil?" · 天降灵雨×3中！":""}`;
+renderZones();
+let L=$("list");
+if(tab==="gen"){L.innerHTML=GENS.map((g,i)=>{let c=genCost(i,bulk);
+return `<div class="card"><div class="ic">${g[1]}</div><div class="mid"><div class="nm">${g[0]} ×${S.gens[i]}</div><div class="ds">每个 +${fmt(g[3]*mult())}/秒</div></div><button class="buy" data-g="${i}" ${S.gold<c?'disabled':''}>✨ ${fmt(c)}</button></div>`}).join("");
+L.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{let i=+b.dataset.g,c=genCost(i,bulk);if(S.gold>=c){S.gold-=c;S.gens[i]+=bulk;render();save()}})}
+else if(tab==="up"){L.innerHTML=UPS.map((u,i)=>S.ups[i]?"":`<div class="card"><div class="ic">⬆️</div><div class="mid"><div class="nm">${u[0]}</div><div class="ds">${u[1]}</div></div><button class="buy" data-u="${i}" ${S.gold<u[2]?'disabled':''}>✨ ${fmt(u[2])}</button></div>`).join("")||'<div class="card">升级已全部买完 🎉</div>';
+L.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{let i=+b.dataset.u;if(S.gold>=UPS[i][2]){S.gold-=UPS[i][2];S.ups[i]=1;toast("已升级："+UPS[i][0]);render();save()}})}
+else if(tab==="ach"){L.innerHTML=ACHS.map(a=>`<div class="card"><div class="ic">${S.total>=a[0]?"🏆":"🔒"}</div><div class="mid"><div class="nm">${a[1]}</div><div class="ds">累计凝聚 ${fmt(a[0])} 灵气 ${S.total>=a[0]?"· 已达成":"· 还差 "+fmt(a[0]-S.total)}</div></div></div>`).join("")}
+else{let gain=Math.floor(Math.sqrt(S.total/1e6));
+L.innerHTML=`<div class="card"><div class="ic">🌟</div><div class="mid"><div class="nm">兵解转生</div><div class="ds">重置灵气、矿工和升级，获得仙缘，每颗永久 +5% 全部收益。当前可得 ${gain} 颗，已转生 ${S.prestiges} 次。</div></div><button class="buy" id="preBtn" ${gain<1?'disabled':''}>转生 +${gain}🌟</button></div>
+<div class="card"><div class="mid"><small class="note">进度保存在这台设备的浏览器里，换设备不互通。</small></div></div>`;
+let pb=$("preBtn");if(pb)pb.onclick=()=>{if(confirm("确定转生？灵气矿工升级清零，仙缘保留。")){let st=S.stars+gain,pr=S.prestiges+1;S=def();S.stars=st;S.prestiges=pr;document.body.className="";$("ore").textContent="☯️";render();save();toast("转生成功！仙缘 "+st)}}}
+}
+$("ore").onclick=e=>{S.clicks++;let v=clickVal(),crit=Math.random()<critRate();if(crit)v*=critMul();
+S.gold+=v;S.total+=v;
+let st=$("stage"),r=st.getBoundingClientRect();
+let f=document.createElement("div");f.className="float"+(crit?" crit":"");f.textContent=(crit?"暴击 ":"")+"+"+fmt(v);
+f.style.left=(e.clientX-r.left-20+Math.random()*40-20)+"px";f.style.top=(e.clientY-r.top-10)+"px";st.appendChild(f);setTimeout(()=>f.remove(),1000);
+for(let i=0;i<6;i++){let s=document.createElement("div");s.className="spark";s.style.left=(e.clientX-r.left)+"px";s.style.top=(e.clientY-r.top)+"px";
+s.style.setProperty("--dx",(Math.random()*140-70)+"px");s.style.setProperty("--dy",(Math.random()*140-70)+"px");st.appendChild(s);setTimeout(()=>s.remove(),700)}
+if(Math.random()<0.02){let bonus=clickVal()*50;S.gold+=bonus;S.total+=bonus;toast("💎 仙人指点！+"+fmt(bonus))}
+render()};
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));render()});
+document.querySelectorAll(".bulk").forEach(b=>b.onclick=()=>{bulk=+b.dataset.b;document.querySelectorAll(".bulk").forEach(x=>x.classList.toggle("on",x===b));render()});
+// random rich vein event
+setInterval(()=>{if(Math.random()<0.25&&Date.now()>=eventUntil){let b=$("eventBtn");b.style.display="block";
+setTimeout(()=>b.style.display="none",12000)}},45000);
+$("eventBtn").onclick=()=>{eventUntil=Date.now()+30000;$("eventBtn").style.display="none";toast("天降灵雨开启！30 秒产出 ×3");render()};
+let lastT=Date.now();
+setInterval(()=>{let now=Date.now(),dt=(now-lastT)/1000;lastT=now;let g=rate()*dt;S.gold+=g;S.total+=g;
+ACHS.forEach(a=>{if(S.total>=a[0]&&!S.ach[a[1]]){S.ach[a[1]]=1;toast("🏆 成就达成："+a[1])}});
+render()},500);
+setInterval(save,5000);
+document.body.className=S.zone?"z"+S.zone:"";$("ore").textContent=ZONES[S.zone].icon;
+render();
+</script>
+</body>
+</html>
